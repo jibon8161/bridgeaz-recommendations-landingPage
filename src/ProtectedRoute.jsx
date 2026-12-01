@@ -24,7 +24,14 @@ export default function ProtectedRoute({ children }) {
     );
   }
 
+  // Existing behavior: signed-out users go to login.
   if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // New protection: password accounts must be verified.
+  // Existing Google and Magic Link accounts remain supported.
+  if (!user.emailVerified) {
     return <Navigate to="/login" replace />;
   }
 

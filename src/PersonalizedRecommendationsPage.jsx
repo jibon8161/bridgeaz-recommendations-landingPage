@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
 import { useNavigate, useParams } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import FloatingScene from "./components/FloatingScene";
 import InterestManager from "./components/InterestManager";
 import LocalDirectory from "./components/LocalDirectory";
@@ -12,19 +12,15 @@ import ProfileEditor from "./components/ProfileEditor";
 import { BridgeMessages } from "./components/ProfileView";
 import BridgeQuestionCard from "./components/BridgeQuestionCard";
 import PublicProfileView from "./components/PublicProfileView";
-// import { Swiper, SwiperSlide } from "swiper/react";
-// import { Navigation as SwiperNavigation, Pagination } from "swiper/modules";
 
-// import "swiper/css";
-// import "swiper/css/navigation";
-// import "swiper/css/pagination";
-const API_BASE =
-  "https://bridgeaz-recommendations-server.vercel.app/api/recommendations";
+
 
   // Local recommendation engine testing only.
 // Production profile API remains unchanged.
-const TEST_RECOMMENDATIONS_API =
-  "http://localhost:5000/api/test-content-keywords/0706670db6824cf9b2e341bf";
+
+const TEST_RECOMMENDATIONS_API_BASE =
+  "https://bridgeaz-recommendations-server.vercel.app/api/personalized-content";
+
 
 const fallbackTheme = {
   primary: "#2C3E50",
@@ -92,11 +88,20 @@ function getAnimatedNames(realName) {
   return [...shuffled.slice(0, 3), realName || "Guest"];
 }
 
+
 function normalizeData(data) {
   const theme = {
     ...fallbackTheme,
     ...(data?.recommendations?.theme || data?.theme || {}),
   };
+
+
+console.log("BRIDGE PROFILE FIELD CHECK:", {
+  topLevelFields: Object.keys(data || {}),
+  nestedProfileFields: Object.keys(data?.profile || {}),
+  nestedMemberFields: Object.keys(data?.member || {}),
+});
+
 
   let items = [];
 
@@ -129,90 +134,641 @@ function normalizeData(data) {
 
     theme,
     items,
+
+    // Keep original API fields available
+    // for the profile completion popup.
+    profileData: data,
   };
 }
 
-function LoadingScreen() {
+
+function getProfileCompletion(data) {
+  if (!data || typeof data !== "object") {
+    return null;
+  }
+
+  const hasText = (value) => {
+    if (Array.isArray(value)) {
+      return value.some((item) => hasText(item));
+    }
+
+    if (value && typeof value === "object") {
+      return Object.values(value).some((item) => hasText(item));
+    }
+
+    return typeof value === "string"
+      ? value.trim().length > 0
+      : false;
+  };
+
+  // Only count a real profile photo, not fallback initials.
+  const hasPhoto = (() => {
+    const photo = data.profilePhoto;
+
+    if (Array.isArray(photo)) {
+      return photo.some((item) => Boolean(item?.url || item?.id));
+    }
+
+    if (photo && typeof photo === "object") {
+      return Boolean(photo.url || photo.id);
+    }
+
+    return typeof photo === "string" && photo.trim().length > 0;
+  })();
+
+  const fields = [
+    {
+      key: "profilePhoto",
+      label: "Add your profile photo",
+      complete: hasPhoto,
+    },
+    {
+      key: "profileBio",
+      label: "Complete your bio",
+      complete: hasText(data.profileBio),
+    },
+    {
+      key: "profileStatus",
+      label: "Add your profile status",
+      complete: hasText(data.profileStatus),
+    },
+    {
+      key: "website",
+      label: "Add your website",
+      complete: hasText(data.website),
+    },
+    {
+      key: "expertise",
+      label: "Share your expertise",
+      complete: hasText(data.expertise),
+    },
+    {
+      key: "socialLinks",
+      label: "Connect your social profiles",
+      complete: hasText(data.socialLinks),
+    },
+    {
+      key: "additionalAffiliations",
+      label: "Add your affiliations",
+      complete: hasText(data.additionalAffiliations),
+    },
+  ];
+
+  const completedCount = fields.filter(
+    (field) => field.complete
+  ).length;
+
+  const percentage = Math.round(
+    (completedCount / fields.length) * 100
+  );
+
+  return {
+    percentage,
+    completedCount,
+    totalFields: fields.length,
+    missingFields: fields.filter(
+      (field) => !field.complete
+    ),
+    shouldShowPopup: percentage < 20,
+  };
+}
+
+
+
+function ProfileCompletionPopup({
+  completion,
+  theme,
+  firstName,
+  onEdit,
+  onClose,
+}) {
+
+  const primary = theme?.primary || "#2563EB";
+  const secondary = theme?.secondary || "#7C3AED";
+
+
+  const missing = completion?.missingFields || [];
+
+  // Prioritize the most useful information.
+  const priority = [
+    "profilePhoto",
+    "profileBio",
+    "profileStatus",
+    "expertise",
+    "socialLinks",
+    "website",
+    "additionalAffiliations",
+  ];
+
+  const suggestions = [...missing]
+    .sort((a, b) => priority.indexOf(a.key) - priority.indexOf(b.key))
+    .slice(0, 2);
+
+  const descriptions = {
+    profilePhoto: "Help your community recognize you.",
+    profileBio: "Introduce yourself to other Bridge members.",
+    profileStatus: "Share what you're currently working on.",
+    expertise: "Let people know what they can ask you about.",
+    socialLinks: "Make it easier for members to connect.",
+    website: "Help others discover your work.",
+    additionalAffiliations: "Share the organizations you're involved with.",
+  };
+
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#071A4A]">
-      {/* expanding circle */}
+    <motion.div
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-[#071A4A]/65 p-4 backdrop-blur-sm"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="profile-completion-title"
+    >
       <motion.div
-        initial={{
-          scale: 0,
-          opacity: 0.9,
+        initial={{ opacity: 0, y: 35, scale: 0.94 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 20, scale: 0.96 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
+        className="relative w-full max-w-[470px] overflow-hidden rounded-[28px] bg-white shadow-[0_30px_100px_rgba(0,0,0,0.28)]"
+      >
+        {/* Theme-colored header */}
+        <div
+          className="relative px-6 pb-8 pt-8 text-white"
+          style={{
+            background: `linear-gradient(135deg, ${primary}, ${secondary})`,
+          }}
+        >
+          <motion.div
+            className="absolute -right-10 -top-12 h-44 w-44 rounded-full border border-white/20"
+            animate={{ rotate: 360 }}
+            transition={{
+              duration: 25,
+              repeat: Infinity,
+              ease: "linear",
+            }}
+          />
+
+          <div className="relative z-10">
+            {/* BridgeAZ Logo */}
+            <div className="mb-4 inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-white/20 p-2 backdrop-blur-sm">
+              <img
+                src="https://mcusercontent.com/2ead8cf9844eae73676cdedb6/images/5c553236-b34b-a985-35dd-24d9bba8f0a1.png"
+                alt="BridgeAZ Logo"
+                className="h-full w-full object-contain"
+              />
+            </div>
+
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-white/80">
+              Your Bridge Profile
+            </p>
+
+            <h2
+              id="profile-completion-title"
+              className="mt-2 text-2xl font-black leading-tight sm:text-3xl"
+            >
+              {firstName && firstName !== "Guest"
+                ? `${firstName}, let's build your Bridge!`
+                : "Let's build your Bridge!"}
+            </h2>
+
+            <p className="mt-3 text-sm leading-6 text-white/85">
+              Help your community get to know you. Just a few details can make
+              your profile more useful and welcoming.
+            </p>
+          </div>
+        </div>
+
+        {/* Profile progress */}
+        <div className="px-6 pb-6 pt-6">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-black text-[#071A4A]">
+              Profile Strength
+            </p>
+
+            <span
+              className="rounded-full px-3 py-1 text-sm font-black"
+              style={{
+                color: primary,
+                backgroundColor: `${primary}12`,
+              }}
+            >
+              {completion.percentage}%
+            </span>
+          </div>
+
+          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{
+                width: `${completion.percentage}%`,
+              }}
+              transition={{ duration: 0.75 }}
+              className="h-full rounded-full"
+              style={{
+                background: `linear-gradient(90deg, ${primary}, ${secondary})`,
+              }}
+            />
+          </div>
+
+          <p className="mt-4 text-xs font-semibold text-slate-500">
+            Here's what you can add next:
+          </p>
+
+          {/* Personalized suggestions */}
+          <div className="mt-3 space-y-2">
+            {suggestions.map((item, index) => (
+              <motion.div
+                key={item.key}
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.15 + index * 0.1 }}
+                className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3"
+              >
+                <div
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg"
+                  style={{
+                    backgroundColor: `${primary}12`,
+                  }}
+                >
+                  {item.key === "profilePhoto"
+                    ? "📷"
+                    : item.key === "profileBio"
+                      ? "✍️"
+                      : item.key === "profileStatus"
+                        ? "💬"
+                        : "✨"}
+                </div>
+
+                <div>
+                  <p className="text-sm font-black text-[#071A4A]">
+                    {item.label}
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">
+                    {descriptions[item.key]}
+                  </p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Action buttons */}
+          <button
+            type="button"
+            onClick={onEdit}
+            className="mt-6 flex w-full items-center justify-center rounded-2xl px-5 py-4 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+            style={{
+              background: `linear-gradient(90deg, ${primary}, ${secondary})`,
+            }}
+          >
+            ✨ Complete My Profile
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-3 flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+          >
+            Skip for Now
+          </button>
+
+          <p className="mt-4 text-center text-[11px] leading-5 text-slate-400">
+            This reminder will stop appearing once your profile reaches 20%
+            completion.
+          </p>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+
+
+function LoadingScreen({ theme = fallbackTheme, memberName = "" }) {
+  const primary = theme?.primary || "#2563EB";
+  const secondary = theme?.secondary || "#7C3AED";
+
+  // Always use the BridgeAZ dark background for readable white text.
+  // Personalize the animations using the member's theme colors.
+  const background = "#071A4A";
+
+  const realName = String(memberName || "").trim();
+
+  return (
+    <div
+      className="fixed inset-0 z-[99999] flex min-h-screen items-center justify-center overflow-hidden px-6 py-8 text-white"
+      style={{
+        background: `linear-gradient(135deg, ${background} 0%, ${primary} 55%, ${background} 100%)`,
+      }}
+    >
+      {/* Animated gradient background */}
+      <motion.div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: `linear-gradient(120deg, ${primary}55, transparent, ${secondary}55, transparent)`,
+          backgroundSize: "300% 300%",
         }}
         animate={{
-          scale: 14,
-          opacity: 0,
+          backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
         }}
         transition={{
-          duration: 3,
-          ease: [0.22, 1, 0.36, 1],
-        }}
-        className="absolute h-40 w-40 rounded-full"
-        style={{
-          background: "radial-gradient(circle,#60A5FA,#7C3AED,#0B3694)",
-          filter: "blur(20px)",
+          duration: 12,
+          ease: "linear",
+          repeat: Infinity,
         }}
       />
 
-      {/* center orb */}
+      {/* Floating glow - left */}
       <motion.div
-        initial={{
-          scale: 0.4,
-          opacity: 0,
+        className="pointer-events-none absolute -left-40 top-0 h-[550px] w-[550px] rounded-full blur-[110px]"
+        style={{
+          backgroundColor: primary,
+          opacity: 0.3,
         }}
         animate={{
-          scale: [1, 1.15, 1],
-          opacity: 1,
+          x: [0, 130, 0],
+          y: [0, 100, 0],
+          scale: [1, 1.3, 1],
         }}
         transition={{
-          duration: 2,
+          duration: 10,
           repeat: Infinity,
           ease: "easeInOut",
         }}
-        className="relative z-10 flex h-40 w-40 items-center justify-center rounded-full"
+      />
+
+      {/* Floating glow - right */}
+      <motion.div
+        className="pointer-events-none absolute -bottom-40 -right-40 h-[600px] w-[600px] rounded-full blur-[120px]"
         style={{
-          background: "linear-gradient(135deg,#2563EB,#7C3AED)",
-          boxShadow: "0 0 120px rgba(124,58,237,0.55)",
+          backgroundColor: secondary,
+          opacity: 0.35,
         }}
-      >
-        {/* inner glow */}
+        animate={{
+          x: [0, -130, 0],
+          y: [0, -100, 0],
+          scale: [1, 1.25, 1],
+        }}
+        transition={{
+          duration: 12,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+
+      {/* Decorative outer orbit */}
+      <motion.div
+        className="pointer-events-none absolute h-[650px] w-[650px] rounded-full border border-white/10"
+        animate={{
+          rotate: 360,
+        }}
+        transition={{
+          duration: 45,
+          repeat: Infinity,
+          ease: "linear",
+        }}
+      />
+
+      {/* Decorative inner orbit */}
+      <motion.div
+        className="pointer-events-none absolute h-[450px] w-[450px] rounded-full border border-white/10"
+        animate={{
+          rotate: -360,
+        }}
+        transition={{
+          duration: 35,
+          repeat: Infinity,
+          ease: "linear",
+        }}
+      />
+
+      {/* Main content */}
+      <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col items-center text-center">
+        {/* BridgeAZ logo */}
         <motion.div
+          initial={{
+            opacity: 0,
+            y: -25,
+            scale: 0.9,
+          }}
           animate={{
-            scale: [1, 1.25, 1],
-            opacity: [0.6, 1, 0.6],
+            opacity: 1,
+            y: 0,
+            scale: 1,
           }}
           transition={{
-            repeat: Infinity,
-            duration: 2,
+            duration: 0.65,
+            ease: "easeOut",
           }}
-          className="absolute inset-4 rounded-full bg-white/20 backdrop-blur-xl"
-        />
-
-        {/* logo text */}
-        <div className="relative z-10 text-center text-white">
-          <p className="text-xs font-black uppercase tracking-[0.45em]">
-            BridgeAZ
-          </p>
-
-          <motion.p
+          className="relative mb-8 flex items-center justify-center"
+        >
+          {/* Logo background glow */}
+          <motion.div
+            className="absolute inset-0 rounded-full blur-3xl"
+            style={{
+              background: `linear-gradient(135deg, ${primary}, ${secondary})`,
+            }}
             animate={{
-              opacity: [0.5, 1, 0.5],
+              opacity: [0.2, 0.55, 0.2],
+              scale: [1, 1.3, 1],
             }}
             transition={{
+              duration: 3,
               repeat: Infinity,
-              duration: 1.6,
+              ease: "easeInOut",
             }}
-            className="mt-3 text-sm font-medium text-white/80"
+          />
+
+          {/* Original BridgeAZ logo */}
+          <motion.img
+            src="https://mcusercontent.com/2ead8cf9844eae73676cdedb6/images/5c553236-b34b-a985-35dd-24d9bba8f0a1.png"
+            alt="BridgeAZ Logo"
+            className="relative z-10 w-44 max-w-full object-contain brightness-0 invert drop-shadow-2xl md:w-60"
+            initial={{
+              opacity: 0,
+              scale: 0.9,
+            }}
+            animate={{
+              opacity: 1,
+              scale: 1,
+            }}
+            transition={{
+              duration: 0.7,
+              ease: "easeOut",
+            }}
+          />
+        </motion.div>
+
+        {/* Subtitle */}
+        <motion.p
+          initial={{
+            opacity: 0,
+            y: 12,
+          }}
+          animate={{
+            opacity: 1,
+            y: 0,
+          }}
+          transition={{
+            duration: 0.5,
+            delay: 0.1,
+          }}
+          className="mb-5 text-xs font-bold uppercase tracking-[0.3em] text-white/75 md:text-sm"
+        >
+          Your Community. Your Connections.
+        </motion.p>
+
+        {/* Main heading */}
+        <motion.h2
+          initial={{
+            opacity: 0,
+            y: 18,
+          }}
+          animate={{
+            opacity: 1,
+            y: 0,
+          }}
+          transition={{
+            duration: 0.5,
+            delay: 0.15,
+          }}
+          className="text-3xl font-black tracking-tight md:text-5xl"
+        >
+          Welcome to Your Bridge
+        </motion.h2>
+
+        {/* Real member name - no random names */}
+        <div className="relative mt-6 flex min-h-24 w-full items-center justify-center md:min-h-28">
+          <motion.div
+            key={realName || "connecting"}
+            initial={{
+              opacity: 0,
+              y: 18,
+              scale: 0.96,
+            }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              scale: 1,
+            }}
+            transition={{
+              duration: 0.45,
+              ease: "easeOut",
+            }}
+            className="w-full"
           >
-            Loading Your Local Pulse
-          </motion.p>
+            <h1
+              className="break-words px-3 text-4xl font-black tracking-tight md:text-6xl"
+              style={{
+                textShadow: `0 0 50px ${secondary}90`,
+              }}
+            >
+              {realName ? `${realName}!` : "Connecting to Bridge..."}
+            </h1>
+          </motion.div>
         </div>
-      </motion.div>
+
+        {/* Decorative divider */}
+        <motion.div
+          className="mt-3 h-1 w-20 rounded-full"
+          style={{
+            background: `linear-gradient(90deg, ${primary}, ${secondary})`,
+          }}
+          initial={{
+            opacity: 0,
+            scaleX: 0,
+          }}
+          animate={{
+            opacity: 1,
+            scaleX: 1,
+          }}
+          transition={{
+            duration: 0.5,
+            delay: 0.2,
+          }}
+        />
+
+        {/* Loading description */}
+        <motion.p
+          initial={{
+            opacity: 0,
+            y: 15,
+          }}
+          animate={{
+            opacity: 1,
+            y: 0,
+          }}
+          transition={{
+            duration: 0.5,
+            delay: 0.25,
+          }}
+          className="mt-7 max-w-lg text-sm font-medium leading-7 text-white/75 md:text-base"
+        >
+          Discovering local events, community stories, valuable resources, and
+          connections selected just for you.
+        </motion.p>
+
+        {/* Animated loading dots */}
+        <div className="mt-9 flex items-center gap-3">
+          {[0, 1, 2].map((dot) => (
+            <motion.span
+              key={dot}
+              className="h-2.5 w-2.5 rounded-full"
+              style={{
+                backgroundColor: dot === 1 ? secondary : primary,
+              }}
+              animate={{
+                y: [0, -9, 0],
+                opacity: [0.4, 1, 0.4],
+                scale: [0.8, 1.3, 0.8],
+              }}
+              transition={{
+                duration: 1.2,
+                repeat: Infinity,
+                delay: dot * 0.2,
+                ease: "easeInOut",
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Animated progress bar */}
+        <div className="mt-7 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15">
+          <motion.div
+            className="h-full w-1/3 rounded-full"
+            style={{
+              background: `linear-gradient(90deg, ${primary}, ${secondary}, white)`,
+            }}
+            animate={{
+              x: ["-100%", "300%"],
+            }}
+            transition={{
+              duration: 1.8,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          />
+        </div>
+
+        {/* Bottom loading text */}
+        <motion.p
+          className="mt-5 text-center text-[10px] font-bold uppercase tracking-[0.22em] text-white/60 md:text-xs"
+          animate={{
+            opacity: [0.5, 1, 0.5],
+          }}
+          transition={{
+            duration: 2,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        >
+          Preparing Your Personalized Experience
+        </motion.p>
+      </div>
     </div>
   );
 }
+
+
 
 function ErrorState() {
   return (
@@ -266,21 +822,7 @@ function CustomRecommendationCarousel({ items, theme }) {
     setActiveIndex(index);
   };
 
-  const scrollToItem = (index) => {
-    if (!scrollRef.current) return;
 
-    const container = scrollRef.current;
-    const card = container.querySelector("[data-carousel-card]");
-    if (!card) return;
-
-    const cardWidth = card.offsetWidth;
-    const gap = getGap();
-
-    container.scrollTo({
-      left: index * (cardWidth + gap),
-      behavior: "smooth",
-    });
-  };
 
   return (
     <div className="relative left-1/2 w-screen -translate-x-1/2 px-0 md:left-auto md:w-full md:translate-x-0">
@@ -322,26 +864,107 @@ function CustomRecommendationCarousel({ items, theme }) {
       </div>
 
       {/* dots */}
-      <div className="relative z-20 mt-3 flex justify-center">
-        <div className="flex items-center justify-center gap-2 rounded-full bg-white/80 px-3 py-2 shadow-[0_10px_28px_rgba(7,26,74,0.12)] backdrop-blur-md ring-1 ring-white/70">
-          {items.map((_, index) => (
+
+      {/* ============================================
+    RESPONSIVE CAROUSEL NAVIGATION
+============================================ */}
+
+      {items.length > 1 && (
+        <div className="relative z-20 mt-3 flex justify-center px-4">
+          <div
+            className="
+        flex w-fit max-w-full
+        items-center justify-center gap-3
+        rounded-full
+        border border-white/70
+        bg-white/90
+        px-3 py-2
+        shadow-[0_10px_28px_rgba(7,26,74,0.12)]
+        backdrop-blur-xl
+        sm:gap-4 sm:px-4
+      "
+          >
+            {/* Previous */}
             <button
-              key={index}
               type="button"
-              onClick={() => scrollToItem(index)}
-              className="h-2 rounded-full transition-all duration-300"
-              style={{
-                width: activeIndex === index ? "26px" : "8px",
-                background:
-                  activeIndex === index
-                    ? `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`
-                    : "#94A3B8",
-              }}
-              aria-label={`Go to recommendation ${index + 1}`}
-            />
-          ))}
+              onClick={() => scrollCarousel("prev")}
+              disabled={activeIndex <= 0}
+              aria-label="Previous recommendation"
+              className="
+          flex h-9 w-9 shrink-0
+          items-center justify-center
+          rounded-full
+          border border-slate-200
+          bg-white
+          text-xl font-bold
+          transition
+          hover:scale-105
+          disabled:cursor-not-allowed
+          disabled:opacity-30
+        "
+              style={{ color: theme.primary }}
+            >
+              ‹
+            </button>
+
+            {/* Progress indicator */}
+            <div className="flex flex-col items-center gap-1.5">
+              <span
+                className="
+            whitespace-nowrap
+            text-[10px] font-black
+            tracking-[0.08em]
+          "
+                style={{ color: theme.primary }}
+              >
+                {Math.min(activeIndex + 1, items.length)} / {items.length}
+              </span>
+
+              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 sm:w-36 md:w-44">
+                <motion.div
+                  className="h-full rounded-full"
+                  animate={{
+                    width: `${
+                      (Math.min(activeIndex + 1, items.length) / items.length) *
+                      100
+                    }%`,
+                  }}
+                  transition={{
+                    duration: 0.3,
+                    ease: "easeOut",
+                  }}
+                  style={{
+                    background: `linear-gradient(90deg, ${theme.primary}, ${theme.secondary})`,
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Next */}
+            <button
+              type="button"
+              onClick={() => scrollCarousel("next")}
+              disabled={activeIndex >= items.length - 1}
+              aria-label="Next recommendation"
+              className="
+          flex h-9 w-9 shrink-0
+          items-center justify-center
+          rounded-full
+          border border-slate-200
+          bg-white
+          text-xl font-bold
+          transition
+          hover:scale-105
+          disabled:cursor-not-allowed
+          disabled:opacity-30
+        "
+              style={{ color: theme.primary }}
+            >
+              ›
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -427,6 +1050,22 @@ function RecommendationCard({ item, theme, index }) {
           <h3 className="line-clamp-2 text-[24px] font-black leading-[1.05] tracking-[-0.04em] text-[#071A4A]">
             {item?.title}
           </h3>
+
+          {/* Submitted by — Activities and Bridge Submissions */}
+          <p className="mt-2 text-xs font-medium text-slate-500">
+            Submitted by{" "}
+            <span className="font-bold" style={{ color: theme.primary }}>
+              {item?.isFollowedSubmission
+                ? item?.followedMemberName || "Bridge Staff"
+                : item?.type === "activity"
+                  ? "Bridge Staff"
+                  : item?.submittedBy ||
+                    [item?.firstName, item?.lastName]
+                      .filter(Boolean)
+                      .join(" ") ||
+                    "Bridge Staff"}
+            </span>
+          </p>
 
           <div
             className="mt-3 h-1 w-12 rounded-full"
@@ -700,6 +1339,12 @@ function PeopleRecommendationActions({
 
       setIsFollowing(true);
       setShowFollowOptions(false);
+
+
+
+
+
+
     } catch (error) {
       console.error("People recommendation follow error:", error);
 
@@ -1344,12 +1989,59 @@ export default function PersonalizedRecommendationsPage() {
   const [accessChecked, setAccessChecked] = useState(false);
   const [accessAllowed, setAccessAllowed] = useState(false);
 
+  // Count one eligible page load after Firebase access is verified.
+  useEffect(() => {
+    if (!accessAllowed || !token) return;
+
+    let cancelled = false;
+
+    async function trackPageView() {
+      try {
+        const firebaseUser = auth.currentUser;
+
+        if (!firebaseUser) return;
+
+        const idToken = await firebaseUser.getIdToken();
+
+        if (cancelled) return;
+
+        const response = await fetch(
+          `https://bridgeaz-recommendations-server.vercel.app/api/profile-page/${encodeURIComponent(token)}/track-view`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${idToken}`,
+            },
+          },
+        );
+
+        if (!response.ok) {
+          throw new Error(`Page tracking failed: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        console.log("BRIDGEAZ PAGE VIEW:", result);
+      } catch (error) {
+        console.error("BRIDGEAZ PAGE TRACKING ERROR:", error);
+      }
+    }
+
+    void trackPageView();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessAllowed, token]);
+
   const autoProfileProcessStartedRef = useRef(false);
 
   const [loading, setLoading] = useState(true);
   const [rawData, setRawData] = useState(null);
   const [recommendationReloadKey, setRecommendationReloadKey] = useState(0);
   const [showIntro, setShowIntro] = useState(true);
+const [profileCompletionDismissed, setProfileCompletionDismissed] =
+  useState(false);
   const [showAllFuture, setShowAllFuture] = useState(true);
   const [daysFilter, setDaysFilter] = useState(14);
 
@@ -1466,7 +2158,27 @@ export default function PersonalizedRecommendationsPage() {
           setRawData(JSON.parse(cached));
         }
 
-        const response = await fetch(`${API_BASE}/${token}`);
+        const profileApiUrl = `https://bridgeaz-recommendations-server.vercel.app/api/profile-page/${encodeURIComponent(token)}`;
+
+        const firebaseUser = auth.currentUser;
+
+        if (!firebaseUser) {
+          throw new Error("Firebase user is not logged in");
+        }
+
+        const idToken = await firebaseUser.getIdToken();
+
+        if (!active) return;
+
+        const response = await fetch(profileApiUrl, {
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Profile API error: ${response.status}`);
+        }
         const text = await response.text();
 
         if (!active) return;
@@ -1479,28 +2191,56 @@ export default function PersonalizedRecommendationsPage() {
         const result = JSON.parse(text);
         console.log("RECOMMENDATION API RESULT:", result);
 
+        // STEP 31CT-5 — Display profile before Fuse.js finishes.
+        
+if (result?.success === true && active) {
+  setRawData({
+    ...result,
+    recommendations: {},
+    followedSubmissions: [],
+  });
+}
+
+
         // LOCAL TEST ONLY — Do not deploy to production.
         let testResult = null;
 
-        if (token === "0706670db6824cf9b2e341bf") {
-          try {
-            const testResponse = await fetch(TEST_RECOMMENDATIONS_API);
+     
+try {
+  const firebaseUser = auth.currentUser;
 
-            if (!testResponse.ok) {
-              throw new Error(`Test API error: ${testResponse.status}`);
-            }
+  if (!firebaseUser) {
+    throw new Error("Firebase user is not logged in");
+  }
 
-            const testData = await testResponse.json();
+  const idToken = await firebaseUser.getIdToken();
 
-            if (testData.success && testData.reactApiResponsePreview) {
-              testResult = testData.reactApiResponsePreview;
+  const testResponse = await fetch(
+    `${TEST_RECOMMENDATIONS_API_BASE}/${encodeURIComponent(token)}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+      cache: "no-store",
+    },
+  );
 
-              console.log("NEW FUSE RECOMMENDATIONS:", testResult);
-            }
-          } catch (error) {
-            console.error("LOCAL TEST API ERROR:", error);
-          }
-        }
+  if (!testResponse.ok) {
+    throw new Error(`Recommendations API error: ${testResponse.status}`);
+  }
+
+  const testData = await testResponse.json();
+
+  if (testData.success && testData.reactApiResponsePreview) {
+    testResult = testData.reactApiResponsePreview;
+
+    console.log("NEW FUSE RECOMMENDATIONS:", testResult);
+  }
+} catch (error) {
+  console.error("FUSE RECOMMENDATIONS ERROR:", error);
+}
+
 
         if (!active) return;
         if (result?.success === true) {
@@ -2137,6 +2877,68 @@ export default function PersonalizedRecommendationsPage() {
     return normalizeData(rawData);
   }, [rawData]);
 
+
+
+
+const profileCompletion = useMemo(() => {
+  const data = profile?.profileData;
+
+  if (!data?.success) {
+    return null;
+  }
+
+  const strength = Number(data.profileStrength);
+
+  // Do not show the popup if the strength
+  // score is unavailable or invalid.
+  if (
+    data.profileStrength === null ||
+    data.profileStrength === undefined ||
+    data.profileStrength === "" ||
+    !Number.isFinite(strength)
+  ) {
+    return null;
+  }
+
+  // Keep the missing-field suggestions,
+  // but use Airtable Profile Strength
+  // to control the popup.
+  const profileFields = getProfileCompletion(data);
+
+  return {
+    ...profileFields,
+    percentage: strength,
+    shouldShowPopup: strength < 20,
+    nextProfileAction: data.nextProfileAction || "",
+  };
+}, [profile]);
+
+
+
+
+
+const showProfileCompletionPopup =
+  accessAllowed &&
+  !loading &&
+  !showIntro &&
+  profileCompletion?.shouldShowPopup === true &&
+  !profileCompletionDismissed;
+
+
+console.log("PROFILE POPUP DEBUG:", {
+  percentage: profileCompletion?.percentage,
+  completedCount: profileCompletion?.completedCount,
+  missingFields: profileCompletion?.missingFields?.map((field) => field.key),
+  shouldShowPopup: profileCompletion?.shouldShowPopup,
+  profileCompletionDismissed,
+  accessAllowed,
+  loading,
+  showIntro,
+  finalPopupVisible: showProfileCompletionPopup,
+});
+
+
+
   const animatedNames = getAnimatedNames(profile?.firstName);
 
   useEffect(() => {
@@ -2144,7 +2946,7 @@ export default function PersonalizedRecommendationsPage() {
 
     const timer = setTimeout(() => {
       setShowIntro(false);
-    }, 9500);
+    }, 1500);
 
     return () => clearTimeout(timer);
   }, [profile]);
@@ -2155,9 +2957,16 @@ export default function PersonalizedRecommendationsPage() {
 
   // loading && console.log("LOADING RECOMMENDATIONS...");
 
-  if (!accessChecked || !accessAllowed || loading) {
-    return <LoadingScreen />;
-  }
+ 
+if (!accessChecked || !accessAllowed || loading) {
+  return (
+    <LoadingScreen
+      memberName={profile?.firstName || ""}
+      theme={profile?.theme || fallbackTheme}
+    />
+  );
+}
+
 
   if (!profile) return <ErrorState />;
   const backgroundEffect = profile.theme.backgroundEffect || "gradient-bloom";
@@ -3365,8 +4174,7 @@ export default function PersonalizedRecommendationsPage() {
         </section>
       )}
 
-      {/* Local People We Think You Should Connect With */}
-      {/* Local People We Think You Should Connect With */}
+    
       <section className="relative z-10 px-4 pb-12 md:px-6 md:pb-16">
         <div className="mx-auto w-full max-w-7xl px-0 md:px-4">
           {/* ========================================================= */}
@@ -4636,6 +5444,25 @@ export default function PersonalizedRecommendationsPage() {
                 key={`${rawData?.email || rawData?.token || "member"}-${rawData?.interestTags || rawData?.["Interest Tags"] || ""}`}
                 rawData={rawData}
                 profile={profile}
+                onInterestsUpdated={(updatedTags) => {
+                  console.log("INTERESTS UPDATED:", updatedTags);
+
+                  // Update the member's interests in React.
+                  setRawData((previous) => {
+                    if (!previous) return previous;
+
+                    return {
+                      ...previous,
+                      interestTags: updatedTags.join(", "),
+                    };
+                  });
+
+                  // Remove old cached recommendations.
+                  sessionStorage.removeItem(`recommendations-${token}`);
+
+                  // Run the existing recommendations useEffect again.
+                  setRecommendationReloadKey((previous) => previous + 1);
+                }}
               />
             </div>
           </div>
@@ -4649,6 +5476,27 @@ export default function PersonalizedRecommendationsPage() {
           onClose={() => setSelectedPublicProfile(null)}
         />
       )}
+
+      {/* PROFILE COMPLETION REMINDER */}
+      <AnimatePresence>
+        {showProfileCompletionPopup && profileCompletion && (
+          <ProfileCompletionPopup
+            completion={profileCompletion}
+            theme={profile?.theme}
+            firstName={profile?.firstName}
+            onEdit={() => {
+              // Close the completion popup.
+              setProfileCompletionDismissed(true);
+
+              // Open the existing Profile Editor directly.
+              window.dispatchEvent(new Event("bridge:open-profile-editor"));
+            }}
+            onClose={() => {
+              setProfileCompletionDismissed(true);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </main>
   );
 }

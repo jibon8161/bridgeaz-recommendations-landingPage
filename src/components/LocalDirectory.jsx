@@ -1544,29 +1544,40 @@ function MemberRow({
 
               <div
                 className="
-                  relative
-                  z-10
-                  grid
-                  items-start
-                  gap-4
-                  xl:grid-cols-12
-                "
+    relative
+    z-10
+    grid
+    min-w-0
+    grid-cols-1
+    items-start
+    gap-4
+    md:grid-cols-2
+    xl:grid-cols-12
+  "
               >
                 {/* =====================================
                     ABOUT
                 ===================================== */}
 
+                {/* =====================================
+    ABOUT
+===================================== */}
+
                 <section
                   className="
-                    self-start
-                    rounded-[22px]
-                    border
-                    border-white
-                    bg-white/90
-                    p-5
-                    shadow-[0_10px_30px_rgba(15,23,42,.045)]
-                    xl:col-span-5
-                  "
+    min-w-0
+    w-full
+    self-start
+    rounded-[22px]
+    border
+    border-white
+    bg-white/90
+    p-3
+    sm:p-5
+    shadow-[0_10px_30px_rgba(15,23,42,.045)]
+    md:col-span-1
+    xl:col-span-5
+  "
                 >
                   <div
                     className="
@@ -1617,7 +1628,8 @@ function MemberRow({
                             text-[#071A4A]
                           "
                         >
-                          About {name}
+                          About{" "}
+                          {cleanText(member?.firstName) || name.split(" ")[0]}
                         </h4>
                       </div>
                     </div>

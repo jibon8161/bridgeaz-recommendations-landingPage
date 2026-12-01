@@ -6877,8 +6877,20 @@ const liveSharedCount = sharedContributions.length;
                           profileData?.["Interest Tags"] ||
                           "",
                     }}
-                    profile={{
-                      theme,
+                    profile={{ theme }}
+                    onInterestsUpdated={(updatedTags) => {
+                      console.log("PROFILE INTERESTS UPDATED:", updatedTags);
+
+                      // Remove old recommendations from session cache.
+                      Object.keys(sessionStorage).forEach((key) => {
+                        if (key.startsWith("recommendations-")) {
+                          sessionStorage.removeItem(key);
+                        }
+                      });
+
+                      console.log(
+                        "Recommendations cache cleared. Fresh Fuse.js data will load when returning to the Recommendations Page.",
+                      );
                     }}
                   />
                 </div>

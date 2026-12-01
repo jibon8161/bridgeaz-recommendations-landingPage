@@ -6,6 +6,10 @@ import {
   sendSignInLinkToEmail,
   isSignInWithEmailLink,
   signInWithEmailLink,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updatePassword,
+  signOut,
 } from "firebase/auth";
 
 import {
@@ -79,6 +83,15 @@ export default function LoginPage() {
   const [loading, setLoading] = useState("");
   const [emailSent, setEmailSent] = useState(false);
 
+  /* EMAIL + PASSWORD AUTHENTICATION */
+  const [passwordSetupSent, setPasswordSetupSent] = useState(false);
+  const [passwordSetupVerified, setPasswordSetupVerified] = useState(false);
+
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordMode, setPasswordMode] = useState("signin");
+  const [showPassword, setShowPassword] = useState(false);
+
   const navigate = useNavigate();
 
   /* =====================================================
@@ -101,21 +114,78 @@ export default function LoginPage() {
       try {
         setLoading("email");
 
-const result = await signInWithEmailLink(
-  auth,
-  savedEmail,
-  window.location.href,
-);
+        const result = await signInWithEmailLink(
+          auth,
+          savedEmail,
+          window.location.href,
+        );
 
-window.localStorage.removeItem("bridgeEmailForSignIn");
+        window.localStorage.removeItem("bridgeEmailForSignIn");
 
-console.log("Logged in:", result.user);
+        console.log("Logged in:", result.user);
 
-await saveLoginActivity(result.user);
+        // Identify whether this is a password-setup email link.
+        const currentUrl = new URL(window.location.href);
+        const continueUrl = currentUrl.searchParams.get("continueUrl");
 
-toast.success("Welcome to BridgeAZ!");
+        let isPasswordSetup = false;
 
-navigate("/");
+        if (continueUrl) {
+          try {
+            const destination = new URL(continueUrl);
+
+            isPasswordSetup =
+              destination.searchParams.get("purpose") === "password-setup";
+          } catch (error) {
+            console.error("Invalid email link destination:", error);
+          }
+        }
+
+        // Also support a direct password-setup URL.
+        if (currentUrl.searchParams.get("purpose") === "password-setup") {
+          isPasswordSetup = true;
+        }
+
+    if (isPasswordSetup) {
+      // Refresh Firebase account information.
+      await result.user.reload();
+
+      // Check whether this Firebase account already has a password.
+      const alreadyHasPassword = result.user.providerData.some(
+        (provider) => provider.providerId === "password",
+      );
+
+      if (alreadyHasPassword) {
+        // Do not allow Create Password to replace an existing password.
+        setPasswordSetupVerified(false);
+        setPasswordSetupSent(false);
+        setPasswordMode("signin");
+        setPassword("");
+        setConfirmPassword("");
+
+        await signOut(auth);
+
+        toast.error(
+          "This account already has a password. Please sign in or use Forgot Password.",
+        );
+
+        return;
+      }
+
+      // No existing password: continue password setup.
+      setPasswordSetupVerified(true);
+      setPasswordSetupSent(false);
+      setPasswordMode("signup");
+
+      toast.success("Email verified! Now create your password.");
+    } else {
+      // EXISTING MAGIC LINK BEHAVIOR — UNCHANGED
+      await saveLoginActivity(result.user);
+
+      toast.success("Welcome to BridgeAZ!");
+
+      navigate("/");
+    }
       } catch (error) {
         console.error(error);
 
@@ -173,20 +243,248 @@ navigate("/");
   const handleGoogleLogin = async () => {
     try {
       setLoading("google");
-const result = await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
 
-console.log("Google user:", result.user);
+      console.log("Google user:", result.user);
 
-await saveLoginActivity(result.user);
+      await saveLoginActivity(result.user);
 
-toast.success("Welcome to BridgeAZ!");
+      toast.success("Welcome to BridgeAZ!");
 
-navigate("/");
+      navigate("/");
     } catch (error) {
       console.error(error);
 
       if (error?.code !== "auth/popup-closed-by-user") {
         toast.error(error.message || "Google sign-in failed.");
+      }
+    } finally {
+      setLoading("");
+    }
+  };
+
+  /* =====================================================
+   EMAIL + PASSWORD LOGIN
+   NEW — EXISTING GOOGLE AND MAGIC LINK UNCHANGED
+===================================================== */
+
+  const handlePasswordLogin = async (e) => {
+    e.preventDefault();
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !password) {
+      toast.error("Please enter your email and password.");
+      return;
+    }
+
+    try {
+      setLoading("password");
+
+      const result = await signInWithEmailAndPassword(
+        auth,
+        cleanEmail,
+        password,
+      );
+
+      await result.user.reload();
+
+      if (!auth.currentUser?.emailVerified) {
+        await signOut(auth);
+
+        toast.error("Please verify your email address before signing in.");
+        return;
+      }
+
+      const idToken = await result.user.getIdToken(true);
+
+      const response = await fetch(`${API_BASE}/api/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        await signOut(auth);
+        toast.error("Unable to verify your BridgeAZ account.");
+        return;
+      }
+
+      if (!data.memberFound) {
+        await signOut(auth);
+        toast.error("No BridgeAZ member profile was found for this account.");
+        return;
+      }
+
+      await saveLoginActivity(result.user);
+
+      toast.success("Welcome back to BridgeAZ!");
+
+      navigate("/");
+    } catch (error) {
+      console.error("Password login error:", error);
+
+      toast.error("Unable to sign in. Please check your email and password.");
+    } finally {
+      setLoading("");
+    }
+  };
+
+  /* =====================================================
+   FORGOT PASSWORD — FIREBASE PASSWORD RESET
+===================================================== */
+
+  const handleForgotPassword = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail) {
+      toast.error("Please enter your email address first.");
+      return;
+    }
+
+    try {
+      setLoading("forgot-password");
+
+      await sendPasswordResetEmail(auth, cleanEmail, {
+        url: `${window.location.origin}/login`,
+      });
+
+      toast.success(
+        "If an account exists for this email, a password reset link will be sent.",
+      );
+    } catch (error) {
+      console.error("Password reset error:", error);
+
+      toast.error(
+        "Unable to process your request right now. Please try again.",
+      );
+    } finally {
+      setLoading("");
+    }
+  };
+
+  /* =====================================================
+   CREATE PASSWORD — SEND VERIFICATION LINK
+   Existing Google and Magic Link remain unchanged
+===================================================== */
+
+  const handlePasswordSetupRequest = async (e) => {
+    e.preventDefault();
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail) {
+      toast.error("Please enter your email address.");
+      return;
+    }
+
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match.");
+      return;
+    }
+
+    try {
+      setLoading("password-setup");
+
+      const actionCodeSettings = {
+        url: `${window.location.origin}/login?purpose=password-setup`,
+        handleCodeInApp: true,
+      };
+
+      await sendSignInLinkToEmail(auth, cleanEmail, actionCodeSettings);
+
+      window.localStorage.setItem("bridgeEmailForSignIn", cleanEmail);
+
+      setPassword("");
+      setConfirmPassword("");
+      setPasswordSetupSent(true);
+
+      toast.success("Check your email for your password setup link.");
+    } catch (error) {
+      console.error("Password setup email error:", error);
+
+      toast.error(error.message || "Unable to send verification email.");
+    } finally {
+      setLoading("");
+    }
+  };
+
+  /* =====================================================
+   SAVE PASSWORD AFTER EMAIL VERIFICATION
+===================================================== */
+
+  const handleSaveNewPassword = async (e) => {
+    e.preventDefault();
+
+    if (!passwordSetupVerified || !auth.currentUser) {
+      toast.error("Please verify your email first.");
+      return;
+    }
+
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match.");
+      return;
+    }
+
+    try {
+      setLoading("save-password");
+
+      const user = auth.currentUser;
+
+      await user.reload();
+
+      if (!user.emailVerified) {
+        toast.error("Your email has not been verified.");
+        return;
+      }
+
+      // Prevent Create Password from replacing an existing password.
+      const alreadyHasPassword = user.providerData.some(
+        (provider) => provider.providerId === "password",
+      );
+
+      if (alreadyHasPassword) {
+        setPasswordSetupVerified(false);
+        setPasswordMode("signin");
+        setPassword("");
+        setConfirmPassword("");
+
+        toast.error(
+          "You already have a password. Please sign in or use Forgot Password.",
+        );
+
+        return;
+      }
+
+      // Save password on the existing Firebase account.
+      await updatePassword(user, password);
+
+      setPassword("");
+      setConfirmPassword("");
+
+      toast.success("Your password has been created successfully!");
+
+      // We will connect member verification and redirect
+      // after completing the password setup interface.
+    } catch (error) {
+      console.error("Password creation error:", error);
+
+      if (error?.code === "auth/requires-recent-login") {
+        toast.error("Please verify your email again to continue.");
+      } else {
+        toast.error(error.message || "Unable to create password.");
       }
     } finally {
       setLoading("");
@@ -660,6 +958,206 @@ navigate("/");
               </p>
             </motion.div>
 
+            <div className="mt-6 rounded-[20px] border border-slate-200 bg-white/70 p-5 shadow-sm">
+              <div className="mb-5">
+                <h3 className="text-[19px] font-black text-[#071A4A]">
+                  {passwordMode === "signin"
+                    ? "Sign in with Email & Password"
+                    : "Create your BridgeAZ password"}
+                </h3>
+
+                <p className="mt-1 text-[12px] font-medium text-slate-500">
+                  Access your existing BridgeAZ account securely.
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  if (passwordMode === "signup" && passwordSetupVerified) {
+                    handleSaveNewPassword(e);
+                  } else if (passwordMode === "signup") {
+                    handlePasswordSetupRequest(e);
+                  } else {
+                    handlePasswordLogin(e);
+                  }
+                }}
+                className="space-y-4"
+              >
+                {/* EMAIL */}
+                <div>
+                  <label
+                    htmlFor="password-login-email"
+                    className="mb-2 block text-[12px] font-bold text-slate-500"
+                  >
+                    Email address
+                  </label>
+
+                  <input
+                    id="password-login-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    placeholder="you@example.com"
+                    value={
+                      passwordMode === "signup" && passwordSetupVerified
+                        ? auth.currentUser?.email || ""
+                        : email
+                    }
+                    onChange={(e) => setEmail(e.target.value)}
+                    readOnly={
+                      passwordMode === "signup" && passwordSetupVerified
+                    }
+                    className="w-full rounded-[14px] border border-slate-200 bg-white px-4 py-3.5 text-[14px] font-semibold text-[#071A4A] outline-none transition focus:border-[#0A4BA8] focus:ring-4 focus:ring-blue-100"
+                  />
+                  {passwordMode === "signup" && passwordSetupVerified && (
+                    <p className="mt-2 flex items-center gap-2 text-[12px] font-bold text-green-600">
+                      ✓ Email verified. You can now save your password.
+                    </p>
+                  )}
+                </div>
+
+                {/* PASSWORD */}
+                <div>
+                  <label
+                    htmlFor="password-login-password"
+                    className="mb-2 block text-[12px] font-bold text-slate-500"
+                  >
+                    Password
+                  </label>
+
+                  <div className="relative">
+                    <input
+                      id="password-login-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      required
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full rounded-[14px] border border-slate-200 bg-white px-4 py-3.5 pr-20 text-[14px] font-semibold text-[#071A4A] outline-none transition focus:border-[#0A4BA8] focus:ring-4 focus:ring-blue-100"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[#0A4BA8]"
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* FORGOT PASSWORD — SIGN IN MODE ONLY */}
+                {passwordMode === "signin" && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleForgotPassword}
+                      disabled={loading !== ""}
+                      className="text-[12px] font-bold text-[#0A4BA8] transition hover:underline disabled:opacity-50"
+                    >
+                      {loading === "forgot-password"
+                        ? "Sending reset link..."
+                        : "Forgot Password?"}
+                    </button>
+                  </div>
+                )}
+
+                {/* CONFIRM PASSWORD — CREATE PASSWORD ONLY */}
+                {passwordMode === "signup" && (
+                  <div>
+                    <label
+                      htmlFor="confirm-password"
+                      className="mb-2 block text-[12px] font-bold text-slate-500"
+                    >
+                      Confirm Password
+                    </label>
+
+                    <input
+                      id="confirm-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      placeholder="Confirm your password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full rounded-[14px] border border-slate-200 bg-white px-4 py-3.5 text-[14px] font-semibold text-[#071A4A] outline-none transition focus:border-[#0A4BA8] focus:ring-4 focus:ring-blue-100"
+                    />
+                  </div>
+                )}
+
+                {/* PASSWORD SETUP EMAIL SENT */}
+                {passwordMode === "signup" &&
+                  passwordSetupSent &&
+                  !passwordSetupVerified && (
+                    <div className="rounded-[14px] border border-blue-200 bg-blue-50 p-4">
+                      <p className="text-[13px] font-bold text-[#071A4A]">
+                        Check your email!
+                      </p>
+
+                      <p className="mt-2 text-[12px] leading-5 text-slate-600">
+                        We've sent a secure verification link to your email
+                        address. Open the link to verify your email and finish
+                        creating your password.
+                      </p>
+                    </div>
+                  )}
+
+                {/* SIGN IN BUTTON */}
+                <button
+                  type="submit"
+                  disabled={loading !== ""}
+                  className="flex w-full items-center justify-center gap-2 rounded-[15px] bg-gradient-to-r from-[#071A4A] to-[#0A65CD] px-5 py-4 text-[14px] font-black text-white shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {["password", "password-setup", "save-password"].includes(
+                    loading,
+                  ) ? (
+                    <>
+                      <Spinner white />
+                      {loading === "password"
+                        ? "Signing in..."
+                        : loading === "password-setup"
+                          ? "Sending verification link..."
+                          : "Saving password..."}
+                    </>
+                  ) : (
+                    <>
+                      <LockKeyhole size={17} />
+                      {passwordMode === "signup"
+                        ? passwordSetupVerified
+                          ? "Save Password"
+                          : "Send Verification Link"
+                        : "Sign In"}
+                    </>
+                  )}
+                </button>
+              </form>
+              <div className="mt-5 text-center">
+                <p className="text-[13px] font-medium text-slate-500">
+                  {passwordMode === "signin"
+                    ? "Don't have a password yet?"
+                    : "Already have a password?"}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPasswordMode(
+                      passwordMode === "signin" ? "signup" : "signin",
+                    );
+                    setPassword("");
+                    setConfirmPassword("");
+                  }}
+                  className="mt-2 text-[13px] font-black text-[#0A4BA8] hover:underline"
+                >
+                  {passwordMode === "signin"
+                    ? "Create Password"
+                    : "Back to Sign In"}
+                </button>
+              </div>
+            </div>
+
             {/* =====================================================
                 GOOGLE
             ===================================================== */}
@@ -715,6 +1213,10 @@ navigate("/");
                   : "Continue with Google"}
               </motion.button>
             </div>
+
+            {/* =====================================================
+    EMAIL + PASSWORD LOGIN
+===================================================== */}
 
             {/* =====================================================
                 DIVIDER

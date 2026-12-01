@@ -1082,7 +1082,7 @@ const websiteUrl = promoteBusiness ? cleanExternalUrl(website) : "";
   ===================================================== */
 
   return (
-    <div className="fixed inset-0 z-[25000] overflow-y-auto bg-white/90 px-4 pt-6 pb-10 backdrop-blur-sm md:px-7 md:pt-8 xl:px-10 xl:pt-10">
+    <div className="fixed inset-0 z-[25000] w-full max-w-full overflow-x-hidden overflow-y-auto bg-white/90 px-2 pt-3 pb-8 backdrop-blur-sm sm:px-4 sm:pt-6 md:px-7 md:pt-8 xl:px-10 xl:pt-10">
       {/* TOP TOOLBAR */}
       <div className="border-b border-slate-200/70 bg-white/92 backdrop-blur-xl">
         <div className="mx-auto flex min-h-[76px] w-full max-w-[1500px] items-center justify-between gap-4 px-4 py-3 md:px-7 xl:px-10">
@@ -1142,7 +1142,7 @@ const websiteUrl = promoteBusiness ? cleanExternalUrl(website) : "";
             style={{ backgroundColor: `${primary}08` }}
           />
 
-          <div className="relative z-10 grid gap-8 p-6 md:p-8 xl:grid-cols-[210px_minmax(0,1.2fr)_minmax(460px,.8fr)] xl:items-center xl:p-10">
+          <div className="relative z-10 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-6 md:p-8 xl:grid-cols-[210px_minmax(0,1.2fr)_minmax(460px,.8fr)] xl:items-center xl:gap-8 xl:p-10">
             {/* PHOTO */}
             <div className="relative mx-auto xl:mx-0">
               <div
@@ -1591,7 +1591,7 @@ const websiteUrl = promoteBusiness ? cleanExternalUrl(website) : "";
                 })}
               </div>
             ) : (
-              <div className="mt-6 rounded-[24px] bg-slate-50 px-5 py-5">
+              <div className="mt-6 rounded-3xl bg-slate-50 px-5 py-5">
                 {contributionsError ? (
                   <>
                     <p className="text-sm font-black text-amber-800">

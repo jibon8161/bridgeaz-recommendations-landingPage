@@ -2119,7 +2119,7 @@ setShareType("");
                               type="button"
                               onClick={() => handleSaveReview(record, index)}
                               disabled={isSaving}
-                              className={`flex min-w-37.5 items-center justify-center gap-2 rounded-2xl bg-linear-to-rrom-[#7C3AED] to-[#A92EFF] px-5 py-3 text-sm font-black text-white transition ${
+                              className={`flex min-w-[150px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#7C3AED] to-[#A92EFF] px-6 py-3.5 text-sm font-black text-white shadow-md transition-all duration-200 ${
                                 isSaving
                                   ? "cursor-wait opacity-70"
                                   : "cursor-pointer hover:-translate-y-0.5 hover:shadow-lg"
@@ -2138,7 +2138,7 @@ setShareType("");
                                   handleApproveReview(record, index)
                                 }
                                 disabled={isApproving}
-                                className={`flex min-w-45s-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition ${
+                                className={`flex min-w-[180px] items-center justify-center gap-2 rounded-2xl border border-emerald-700 bg-emerald-600 px-6 py-3.5 text-sm font-black text-white shadow-md transition-all duration-200 ${
                                   isApproving
                                     ? "cursor-wait opacity-70"
                                     : "cursor-pointer hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-lg"

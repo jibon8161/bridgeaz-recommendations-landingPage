@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState,useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useParams } from "react-router-dom";
 import ProfileView from "./ProfileView";
@@ -101,6 +101,384 @@ function getInitials(name) {
     .map((part) => part[0]?.toUpperCase())
     .join("");
 }
+
+
+
+
+
+
+/* ============================================
+   LONE SHADOW RONIN
+   Slim silhouette / Right-facing
+   Walking, sitting, sleeping
+============================================ */
+
+
+/* ============================================
+   LONE TRAVELER
+   Natural human shadow silhouette
+   No cloak, tail, sword, or weapons
+============================================ */
+
+
+/* ============================================
+   SMOOTH BLACK 3D-STYLE HUMAN
+   Walking / Sitting / Sleeping
+============================================ */
+
+function TinyRoadCharacter({ mode = "walk" }) {
+
+if (mode === "sit") {
+  return (
+    <motion.svg
+      width="19"
+      height="22"
+      viewBox="0 0 32 36"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="overflow-visible"
+    >
+      {/* Small rock firmly on the ground */}
+      <path
+        d="M5 35 L6 27 Q8 24 13 24 L17 27 L18 35 Z"
+        fill="#64748B"
+        fillOpacity="0.5"
+        stroke="#475569"
+        strokeWidth="0.8"
+      />
+
+      {/* Ground shadow */}
+      <ellipse
+        cx="17"
+        cy="35"
+        rx="15"
+        ry="1"
+        fill="#111827"
+        fillOpacity="0.22"
+      />
+
+      {/* Round head */}
+      <circle cx="13" cy="7" r="3.5" fill="#111827" />
+
+      {/* Upright seated body */}
+      <path
+        d="M13 11 L13 24"
+        stroke="#111827"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+      />
+
+      {/* Left arm relaxed */}
+      <path
+        d="M13 14 L9 19 L10 24"
+        stroke="#111827"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Right hand resting on knee */}
+      <path
+        d="M13 14 L17 19 L21 25"
+        stroke="#111827"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Front leg: thigh horizontal, shin vertical */}
+      <path
+        d="M13 24 L22 25 L22 33"
+        stroke="#111827"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Back leg */}
+      <path
+        d="M12 24 L18 27 L18 34"
+        stroke="#111827"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Feet on the ground */}
+      <path
+        d="M22 33 L27 35 M18 34 L21 35"
+        stroke="#111827"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </motion.svg>
+  );
+}
+
+
+  if (mode === "lay") {
+    return (
+      <motion.svg
+        width="30"
+        height="16"
+        viewBox="0 0 40 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="overflow-visible"
+      >
+        {/* head */}
+        <circle cx="8" cy="12" r="3.2" fill="#1f2937" />
+
+        {/* body */}
+        <line
+          x1="12"
+          y1="12"
+          x2="24"
+          y2="12"
+          stroke="#1f2937"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+
+        {/* arm */}
+        <line
+          x1="16"
+          y1="12"
+          x2="13.5"
+          y2="8.5"
+          stroke="#1f2937"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+
+        {/* legs */}
+        <line
+          x1="24"
+          y1="12"
+          x2="30"
+          y2="9"
+          stroke="#1f2937"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <line
+          x1="24"
+          y1="12"
+          x2="30"
+          y2="15"
+          stroke="#1f2937"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+      </motion.svg>
+    );
+  }
+
+  // walk
+  return (
+    <motion.svg
+      width="20"
+      height="26"
+      viewBox="0 0 32 32"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="overflow-visible"
+      animate={{
+        y: [0, -0.6, 0],
+      }}
+      transition={{
+        duration: 0.9,
+        repeat: Infinity,
+        ease: "easeInOut",
+      }}
+    >
+      {/* head */}
+      <circle cx="16" cy="6.5" r="3.2" fill="#1f2937" />
+
+      {/* body */}
+      <line
+        x1="16"
+        y1="10"
+        x2="16"
+        y2="18"
+        stroke="#1f2937"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+
+      {/* arms */}
+      <motion.line
+        x1="16"
+        y1="12"
+        x2="10.5"
+        y2="14"
+        stroke="#1f2937"
+        strokeWidth="3"
+        strokeLinecap="round"
+        animate={{
+          x2: [10.5, 11.5, 10.5],
+          y2: [14, 15, 14],
+        }}
+        transition={{
+          duration: 0.9,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+      <motion.line
+        x1="16"
+        y1="12"
+        x2="21.5"
+        y2="10"
+        stroke="#1f2937"
+        strokeWidth="3"
+        strokeLinecap="round"
+        animate={{
+          x2: [21.5, 20.5, 21.5],
+          y2: [10, 9, 10],
+        }}
+        transition={{
+          duration: 0.9,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+
+      {/* legs */}
+      <motion.line
+        x1="16"
+        y1="18"
+        x2="11.5"
+        y2="24"
+        stroke="#1f2937"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        animate={{
+          x2: [11.5, 14, 11.5],
+          y2: [24, 23, 24],
+        }}
+        transition={{
+          duration: 0.9,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+      <motion.line
+        x1="16"
+        y1="18"
+        x2="21"
+        y2="24"
+        stroke="#1f2937"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        animate={{
+          x2: [21, 18.5, 21],
+          y2: [24, 23, 24],
+        }}
+        transition={{
+          duration: 0.9,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+    </motion.svg>
+  );
+}
+
+
+
+function TinyRoadTransition({ mode }) {
+  const sittingDown = mode === "sitDown";
+  const ink = "#111827";
+
+  const poses = {
+    head: {
+      standing: { cx: 12, cy: 6 },
+      sitting: { cx: 13, cy: 11 },
+    },
+    body: {
+      standing: "M12 10 L12 22",
+      sitting: "M13 15 Q12 20 13 24",
+    },
+    arms: {
+      standing: "M12 14 L8 20 M12 14 L17 19",
+      sitting: "M13 18 L10 24 M13 18 L19 25",
+    },
+    legs: {
+      standing: "M12 22 L8 32 M12 22 L17 32",
+      sitting: "M13 24 L21 25 L22 32 M13 24 L17 27 L17 32",
+    },
+  };
+
+  const from = sittingDown ? "standing" : "sitting";
+  const to = sittingDown ? "sitting" : "standing";
+
+  const movement = {
+    duration: 0.75,
+    ease: "easeInOut",
+  };
+
+  return (
+    <motion.svg
+      width="19"
+      height="22"
+      viewBox="0 0 32 36"
+      fill="none"
+      aria-hidden="true"
+      className="overflow-visible"
+    >
+      {/* Ground shadow */}
+      <ellipse cx="16" cy="34" rx="12" ry="1" fill={ink} fillOpacity="0.15" />
+
+      {/* Head moves down or up */}
+      <motion.circle
+        r="3.5"
+        fill={ink}
+        initial={poses.head[from]}
+        animate={poses.head[to]}
+        transition={movement}
+      />
+
+      {/* Body bends or straightens */}
+      <motion.path
+        stroke={ink}
+        strokeWidth="3.3"
+        strokeLinecap="round"
+        initial={{ d: poses.body[from] }}
+        animate={{ d: poses.body[to] }}
+        transition={movement}
+      />
+
+      {/* Arms move into resting position */}
+      <motion.path
+        stroke={ink}
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={{ d: poses.arms[from] }}
+        animate={{ d: poses.arms[to] }}
+        transition={movement}
+      />
+
+      {/* Knees bend / straighten */}
+      <motion.path
+        stroke={ink}
+        strokeWidth="3.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={{ d: poses.legs[from] }}
+        animate={{ d: poses.legs[to] }}
+        transition={movement}
+      />
+    </motion.svg>
+  );
+}
+
+
+
+
 
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
@@ -1206,6 +1584,95 @@ export default function ProfileEditor({
     setMessage("");
   }
 
+
+useEffect(() => {
+  const handleOpenProfileEditor = () => {
+    openEditProfile();
+  };
+
+  window.addEventListener(
+    "bridge:open-profile-editor",
+    handleOpenProfileEditor,
+  );
+
+  return () => {
+    window.removeEventListener(
+      "bridge:open-profile-editor",
+      handleOpenProfileEditor,
+    );
+  };
+});
+  
+  const [travelerMode, setTravelerMode] = useState("walk");
+
+
+const [visualMode, setVisualMode] = useState("walk");
+const previousTravelerMode = useRef("walk");
+
+useEffect(() => {
+  const previous = previousTravelerMode.current;
+
+  if (previous === travelerMode) return;
+
+  previousTravelerMode.current = travelerMode;
+
+  let transitionTimer;
+
+  if (previous === "walk" && travelerMode === "sit") {
+    setVisualMode("sitDown");
+
+    transitionTimer = setTimeout(() => {
+      setVisualMode("sit");
+    }, 750);
+  } else if (previous === "sit" && travelerMode === "walk") {
+    setVisualMode("standUp");
+
+    transitionTimer = setTimeout(() => {
+      setVisualMode("walk");
+    }, 750);
+  } else {
+    setVisualMode(travelerMode);
+  }
+
+  return () => {
+    clearTimeout(transitionTimer);
+  };
+}, [travelerMode]);
+
+
+  useEffect(() => {
+    let timeoutId;
+
+    const modePool = [
+      "walk",
+      "walk",
+      "walk",
+      "sit",
+      "walk",
+      "rest",
+      "walk",
+      "sit",
+    ];
+
+    const scheduleNext = () => {
+      const nextMode = modePool[Math.floor(Math.random() * modePool.length)];
+
+      setTravelerMode(nextMode);
+
+      const nextDelay =
+        nextMode === "walk"
+          ? 2600 + Math.random() * 2200
+          : 1800 + Math.random() * 1800;
+
+      timeoutId = window.setTimeout(scheduleNext, nextDelay);
+    };
+
+    timeoutId = window.setTimeout(scheduleNext, 3200);
+
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
+
   /* -------------------------------------------------------
      CANCEL
   ------------------------------------------------------- */
@@ -1582,8 +2049,9 @@ export default function ProfileEditor({
   return (
     <>
       {/* =====================================================
-          PROFILE CONTROL
-      ===================================================== */}
+    PROFILE CONTROL - THEME ANIMATED + WALKING LION
+===================================================== */}
+
       {menuOpen && (
         <button
           type="button"
@@ -1592,20 +2060,19 @@ export default function ProfileEditor({
           className="fixed inset-0 z-[8990] cursor-default bg-transparent"
         />
       )}
+
       <div
         ref={menuRef}
         className="
-    fixed
-    right-4
-    top-14
-    z-9000
-    flex
-    items-start
-    gap-2
-    md:right-7
-    md:top-15
+    fixed right-4 top-14 z-[9000]
+    flex items-start gap-2
+    md:right-7 md:top-15
   "
       >
+        {/* ==============================================
+      MESSAGES BUTTON
+  ============================================== */}
+
         <motion.button
           type="button"
           onClick={() => {
@@ -1621,27 +2088,16 @@ export default function ProfileEditor({
           }}
           aria-label="Open Bridge messages"
           className="
-    relative
-    flex
-    h-14
-    w-14
-    shrink-0
-    items-center
-    justify-center
-    rounded-full
-    border
-    border-white/80
-    bg-white/78
-    text-[#071A4A]
-    shadow-[0_20px_60px_rgba(7,26,74,0.18)]
-    backdrop-blur-2xl
-    transition-all
-    duration-300
-    hover:bg-white/95
-    hover:shadow-[0_28px_80px_rgba(7,26,74,0.24)]
-    md:h-15
-    md:w-15
-  "
+      relative flex h-14 w-14 shrink-0
+      items-center justify-center
+      rounded-full border border-white/80
+      bg-white/90 text-[#071A4A]
+      shadow-[0_20px_60px_rgba(7,26,74,0.18)]
+      backdrop-blur-2xl
+      transition-colors duration-300
+      hover:bg-white
+      md:h-15 md:w-15
+    "
         >
           <svg
             viewBox="0 0 24 24"
@@ -1658,65 +2114,354 @@ export default function ProfileEditor({
           {unreadConnectionCount > 0 && (
             <span
               className="
-        absolute
-        -right-1
-        -top-1
-        flex
-        min-h-6
-        min-w-6
-        items-center
-        justify-center
-        rounded-full
-        border-2
-        border-white
-        bg-rose-500
-        px-1.5
-        text-[10px]
-        font-black
-        text-white
-        shadow-lg
-      "
+          absolute -right-1 -top-1
+          flex min-h-6 min-w-6
+          items-center justify-center
+          rounded-full border-2 border-white
+          bg-rose-500 px-1.5
+          text-[10px] font-black text-white
+          shadow-lg
+        "
             >
               {unreadConnectionCount > 99 ? "99+" : unreadConnectionCount}
             </span>
           )}
         </motion.button>
+
+        {/* ==============================================
+      PROFILE BUTTON
+  ============================================== */}
+
         <motion.button
           type="button"
           onClick={handleAvatarClick}
           aria-label="Open profile menu"
+          aria-expanded={menuOpen}
           whileHover={{
             y: -3,
-            scale: 1.015,
+            scale: 1.025,
           }}
           whileTap={{
             scale: 0.975,
           }}
+          animate={{
+            borderColor: [primary, secondary, primary],
+            boxShadow: [
+              `0 8px 25px ${primary}22`,
+              `0 0 0 4px ${secondary}25, 0 12px 35px ${primary}44`,
+              `0 8px 25px ${primary}22`,
+            ],
+          }}
+          transition={{
+            duration: 1.8,
+            repeat: 2,
+            ease: "easeInOut",
+          }}
           className="
-            group
-            relative
-            flex
-            items-center
-            gap-2.5
-            overflow-hidden
-            rounded-full
-            border
-            border-white/80
-            bg-white/78
-            p-1.5
-            shadow-[0_20px_60px_rgba(7,26,74,0.18)]
-            backdrop-blur-2xl
-            transition-all
-            duration-300
-            hover:bg-white/95
-            hover:shadow-[0_28px_80px_rgba(7,26,74,0.24)]
-          "
+  group relative flex items-center justify-center
+  h-14 w-14 shrink-0
+  overflow-hidden
+  rounded-full border-2
+  bg-white/95
+  p-1
+  backdrop-blur-2xl
+  hover:bg-white
+  focus-visible:outline-none
+  focus-visible:ring-4
+
+  md:h-auto md:w-auto
+  md:min-w-[245px]
+  md:justify-start
+  md:gap-2.5
+  md:rounded-[28px]
+  md:px-1.5 md:pt-1.5 md:pb-8
+"
+          style={{
+            borderColor: primary,
+            "--tw-ring-color": `${secondary}55`,
+          }}
         >
-          {/* subtle moving highlight */}
+          {/* Soft background theme glow */}
+          <div
+            className="
+        pointer-events-none absolute inset-0
+        opacity-10
+      "
+            style={{
+              background: `linear-gradient(120deg, ${primary}, transparent, ${secondary})`,
+            }}
+          />
+
+          {/* ============================================
+        WALKING LION TRACK
+    ============================================ */}
+
+          {/* ============================================
+    ANIMATED WATER WAVE
+    Uses member's theme colors
+============================================ */}
+
+          {/* ============================================
+    MINI WALKING WORLD
+    DESKTOP ONLY - MOBILE UNCHANGED
+============================================ */}
+
+          {/* ============================================
+    ENDLESS MINIATURE JOURNEY
+    DESKTOP ONLY — MOBILE UNCHANGED
+============================================ */}
+
+          {/* ============================================
+    LONE WARRIOR
+    Stationary position, endless moving road
+============================================ */}
+
+          {/* ============================================
+    ENDLESS RONIN JOURNEY
+    DESKTOP ONLY
+============================================ */}
+
+          <>
+            <style>
+              {`
+      @keyframes roninEndlessRoad {
+        from { transform: translateX(0); }
+        to { transform: translateX(-300px); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ronin-moving-world {
+          animation: none !important;
+        }
+      }
+    `}
+            </style>
+
+            <div
+              className="
+      pointer-events-none absolute
+      inset-x-2 bottom-1
+      hidden h-[30px]
+      overflow-hidden rounded-full
+      md:block
+    "
+              style={{
+                background: `linear-gradient(
+        180deg,
+        ${secondary}08,
+        ${primary}16
+      )`,
+                border: `1px solid ${primary}35`,
+              }}
+            >
+              {/* Atmospheric background */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: `linear-gradient(
+          180deg,
+          white,
+          ${secondary}10 50%,
+          ${primary}18
+        )`,
+                  opacity: 0.65,
+                }}
+              />
+
+              {/* ====================================
+        ENDLESS MOVING ROAD AND SCENERY
+    ==================================== */}
+
+              <svg
+                className="ronin-moving-world absolute bottom-0 left-0 max-w-none"
+                width="600"
+                height="30"
+                viewBox="0 0 600 30"
+                aria-hidden="true"
+                style={{
+                  animation: "roninEndlessRoad 24s linear infinite",
+                  animationPlayState:
+                    visualMode === "walk" ? "running" : "paused",
+                }}
+              >
+                {[0, 300].map((offset) => (
+                  <g key={offset} transform={`translate(${offset},0)`}>
+                    {/* Distant mountains */}
+                    <path
+                      d="M0 20 L30 15 L50 19 L80 12 L112 20
+               L145 16 L175 20 L215 13 L245 20
+               L275 16 L300 20"
+                      fill="none"
+                      stroke={primary}
+                      strokeWidth="0.7"
+                      opacity="0.2"
+                    />
+
+                    {/* Road */}
+                    <rect
+                      x="0"
+                      y="23"
+                      width="300"
+                      height="7"
+                      fill={primary}
+                      fillOpacity="0.12"
+                    />
+
+                    <path
+                      d="M0 23 H300"
+                      stroke={primary}
+                      strokeWidth="0.8"
+                      opacity="0.45"
+                    />
+
+                    {/* Road markings */}
+                    {[10, 50, 90, 130, 170, 210, 250, 290].map((x) => (
+                      <path
+                        key={x}
+                        d={`M${x} 27 H${x + 12}`}
+                        stroke={secondary}
+                        strokeWidth="1"
+                        strokeDasharray="6 4"
+                        opacity="0.45"
+                      />
+                    ))}
+
+                    {/* Lonely old tree */}
+                    <g transform="translate(34,0)">
+                      <path
+                        d="M0 23 Q-2 15 0 8
+                 M0 15 L-6 11
+                 M0 12 L5 7"
+                        fill="none"
+                        stroke={primary}
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                      />
+
+                      <path
+                        d="M-8 9 Q-6 3 0 5
+                 Q4 0 8 6
+                 Q12 12 5 14
+                 Q-5 15 -8 9 Z"
+                        fill={secondary}
+                        fillOpacity="0.4"
+                      />
+                    </g>
+
+                    {/* Scattered rocks */}
+                    <path
+                      d="M85 23 L89 20 L94 23 Z"
+                      fill={primary}
+                      fillOpacity="0.4"
+                    />
+
+                    {/* Low grass */}
+                    <path
+                      d="M114 23 L112 20
+               M114 23 L116 18
+               M114 23 L119 21"
+                      fill="none"
+                      stroke={secondary}
+                      strokeWidth="0.9"
+                      strokeLinecap="round"
+                    />
+
+                    {/* Distant small pine */}
+                    <g transform="translate(165,0)">
+                      <path d="M0 23 V18" stroke={primary} strokeWidth="1.1" />
+                      <path
+                        d="M0 8 L-6 19 H6 Z"
+                        fill={secondary}
+                        fillOpacity="0.45"
+                      />
+                    </g>
+
+                    {/* Small bushes */}
+                    <g opacity="0.5">
+                      <circle cx="209" cy="21" r="2.5" fill={primary} />
+                      <circle cx="214" cy="20" r="3.5" fill={secondary} />
+                      <circle cx="219" cy="22" r="2.3" fill={primary} />
+                    </g>
+
+                    {/* Broken, leafless tree */}
+                    <g transform="translate(262,0)">
+                      <path
+                        d="M0 23 L-1 12
+                 M-1 15 L-6 10
+                 M-1 12 L5 7
+                 M-4 12 L-7 8"
+                        fill="none"
+                        stroke={primary}
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        opacity="0.65"
+                      />
+                    </g>
+                  </g>
+                ))}
+              </svg>
+
+              {/* ====================================
+        RONIN CHARACTER
+        Fixed position while road moves
+    ==================================== */}
+
+              {/* ============================================
+    CHARACTER - CONSISTENT SIZE AND POSITION
+    Desktop only
+============================================ */}
+
+              <div
+                className="
+    absolute
+    bottom-[-3px]
+    left-[35%]
+    z-20
+    flex
+    h-[25px]
+    w-[28px]
+    items-end
+    justify-center
+  "
+              >
+                {visualMode === "sitDown" || visualMode === "standUp" ? (
+                  <div className="flex items-end justify-center">
+                    <TinyRoadTransition mode={visualMode} />
+                  </div>
+                ) : visualMode === "sit" ? (
+                  <div className="flex items-end justify-center scale-[0.88] origin-bottom">
+                    <TinyRoadCharacter mode="sit" />
+                  </div>
+                ) : visualMode === "walk" ? (
+                  <div
+                    className="
+      relative
+      top-[3px]
+      flex
+      items-end
+      justify-center
+      scale-[1.08]
+      origin-bottom
+    "
+                  >
+                    <TinyRoadCharacter mode="walk" />
+                  </div>
+                ) : (
+                  <div className="flex items-end justify-center">
+                    <TinyRoadCharacter mode="lay" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+
+          {/* ============================================
+        MOVING LIGHT HIGHLIGHT
+    ============================================ */}
 
           <motion.div
             animate={{
-              x: ["-180%", "300%"],
+              x: ["-180%", "350%"],
             }}
             transition={{
               repeat: Infinity,
@@ -1724,114 +2469,201 @@ export default function ProfileEditor({
               ease: "linear",
             }}
             className="
-              pointer-events-none
-              absolute
-              inset-y-0
-              w-10
-              rotate-12
-              bg-white/30
-              blur-lg
-            "
+        pointer-events-none absolute
+        inset-y-0 w-10
+        rotate-12 bg-white/30 blur-lg
+      "
           />
 
+          {/* ============================================
+        PROFILE PHOTO
+    ============================================ */}
+
           <div
             className="
-              relative
-              h-11
-              w-11
-              shrink-0
-              overflow-hidden
-              rounded-full
-              border-2
-              border-white
-              bg-white
-              shadow-[0_8px_24px_rgba(7,26,74,0.20)]
-              md:h-12
-              md:w-12
-            "
+    relative z-10
+    h-11 w-11 shrink-0
+    rounded-full
+    md:h-12 md:w-12
+  "
           >
-            <ProfilePhoto
-              src={safeDisplayedPhoto}
-              alt={fullName}
-              initials={initials}
-              primary={primary}
-              secondary={secondary}
-              onError={handleProfilePhotoError}
-              refreshing={refreshingPhoto}
+            {/* ============================================
+      EARTH-STYLE ROTATING NEON ORBIT
+      DYNAMIC MEMBER THEME COLORS
+      MOBILE ONLY
+  ============================================ */}
+
+            {/* Outer orbital energy ring */}
+            <motion.div
+              aria-hidden="true"
+              className="
+      pointer-events-none
+      absolute -inset-[5px]
+      rounded-full
+      md:hidden
+    "
+              style={{
+                background: `conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        ${primary} 35deg,
+        ${secondary} 80deg,
+        transparent 125deg,
+        ${secondary} 190deg,
+        ${primary} 245deg,
+        transparent 300deg,
+        ${primary} 360deg
+      )`,
+                boxShadow: `0 0 9px ${primary}70, 0 0 15px ${secondary}50`,
+              }}
+              animate={{ rotate: 360 }}
+              transition={{
+                duration: 4,
+                repeat: Infinity,
+                ease: "linear",
+              }}
             />
 
-            <span
+            {/* Second orbit moving in the opposite direction */}
+            <motion.div
+              aria-hidden="true"
               className="
-                absolute
-                bottom-0
-                right-0
-                z-20
-                h-3
-                w-3
-                rounded-full
-                border-2
-                border-white
-                bg-emerald-500
-              "
+      pointer-events-none
+      absolute -inset-[3px]
+      rounded-full
+      opacity-80
+      md:hidden
+    "
+              style={{
+                border: `2px dashed ${secondary}`,
+                filter: `drop-shadow(0 0 5px ${secondary})`,
+              }}
+              animate={{ rotate: -360 }}
+              transition={{
+                duration: 7,
+                repeat: Infinity,
+                ease: "linear",
+              }}
             />
+
+            {/* White separation between orbit and profile picture */}
+            <div
+              aria-hidden="true"
+              className="
+      pointer-events-none
+      absolute -inset-[1px]
+      rounded-full
+      bg-white
+      md:hidden
+    "
+            />
+
+            {/* ============================================
+      PROFILE PHOTO
+  ============================================ */}
+
+            <div
+              className="
+      relative z-10
+      h-full w-full
+      overflow-hidden rounded-full
+      border-2 border-white
+      bg-white
+      shadow-[0_8px_24px_rgba(7,26,74,0.20)]
+    "
+            >
+              <ProfilePhoto
+                src={safeDisplayedPhoto}
+                alt={fullName}
+                initials={initials}
+                primary={primary}
+                secondary={secondary}
+                onError={handleProfilePhotoError}
+                refreshing={refreshingPhoto}
+              />
+
+              <span
+                className="
+        absolute bottom-0 right-0 z-20
+        h-3 w-3 rounded-full
+        border-2 border-white
+        bg-emerald-500
+      "
+              />
+            </div>
           </div>
 
+          {/* ============================================
+        MEMBER NAME AND EDIT PROFILE TEXT
+    ============================================ */}
+
           <div
             className="
-              relative
-              z-10
-              hidden
-              min-w-0
-              text-left
-              md:block
-            "
+        relative z-10 hidden
+        min-w-0 text-left md:block
+      "
           >
             <p
               className="
-                max-w-38.75
-                truncate
-                text-[13px]
-                font-black
-                text-[#071A4A]
-              "
+          max-w-38.75 truncate
+          text-[13px] font-black
+          text-[#071A4A]
+        "
             >
               {fullName}
             </p>
 
-            <p
-              className="
-                mt-0.5
-                text-[8px]
-                font-black
-                uppercase
-                tracking-[0.22em]
-                text-slate-400
-              "
-            >
-              My Bridge Profile
-            </p>
+            <div className="mt-1 flex items-center gap-1.5">
+              <motion.span
+                animate={{
+                  rotate: [0, 15, -10, 0],
+                  scale: [1, 1.15, 1],
+                }}
+                transition={{
+                  duration: 1.5,
+                  repeat: 2,
+                  ease: "easeInOut",
+                }}
+                className="text-[11px]"
+                aria-hidden="true"
+              >
+                ✨
+              </motion.span>
+
+              <p
+                className="
+            text-[9px] font-black uppercase
+            tracking-[0.12em]
+          "
+                style={{
+                  color: primary,
+                }}
+              >
+                View & Edit Profile
+              </p>
+            </div>
           </div>
+
+          {/* ============================================
+        DROPDOWN ARROW
+    ============================================ */}
 
           <motion.div
             animate={{
               rotate: menuOpen ? 180 : 0,
             }}
             className="
-              relative
-              z-10
-              mr-0.5
-              hidden
-              h-7
-              w-7
-              items-center
-              justify-center
-              rounded-full
-              border
-              border-white/70
-              bg-white/70
-              text-slate-400
-              md:flex
-            "
+        relative z-10 mr-0.5
+        hidden h-7 w-7
+        items-center justify-center
+        rounded-full border
+        border-white/70
+        bg-white/70
+        md:flex
+      "
+            style={{
+              color: primary,
+            }}
           >
             <svg
               viewBox="0 0 20 20"
@@ -1849,9 +2681,9 @@ export default function ProfileEditor({
           </motion.div>
         </motion.button>
 
-        {/* =================================================
-            PROFILE MENU
-        ================================================= */}
+        {/* ==============================================
+      PROFILE DROPDOWN MENU
+  ============================================== */}
 
         <AnimatePresence>
           {menuOpen && (
@@ -1875,72 +2707,54 @@ export default function ProfileEditor({
                 duration: 0.2,
               }}
               className="
-                absolute
-                right-0
-                mt-3
-                w-[calc(100vw-24px)]
-                max-w-[370px]
-                overflow-hidden
-                rounded-[30px]
-                border
-                border-white/80
-                bg-white/88
-                shadow-[0_35px_100px_rgba(7,26,74,0.24)]
-                backdrop-blur-3xl
-              "
+          absolute right-0 mt-3
+          w-[calc(100vw-24px)]
+          max-w-[370px]
+          overflow-hidden
+          rounded-[30px]
+          border border-white/80
+          bg-white/95
+          shadow-[0_35px_100px_rgba(7,26,74,0.24)]
+          backdrop-blur-3xl
+        "
             >
+              {/* Dropdown background accent */}
               <div
                 className="
-                  pointer-events-none
-                  absolute
-                  -right-24
-                  -top-24
-                  h-56
-                  w-56
-                  rounded-full
-                  blur-3xl
-                "
+            pointer-events-none absolute
+            -right-24 -top-24
+            h-56 w-56 rounded-full blur-3xl
+          "
                 style={{
                   backgroundColor: `${secondary}18`,
                 }}
               />
 
               <div className="relative p-3.5">
+                {/* Full profile card */}
                 <button
                   type="button"
                   onClick={openFullProfile}
                   className="
-                    group
-                    flex
-                    w-full
-                    items-center
-                    gap-4
-                    rounded-3xl
-                    border
-                    border-white
-                    bg-white/70
-                    p-3.5
-                    text-left
-                    shadow-[0_10px_30px_rgba(7,26,74,0.07)]
-                    transition
-                    hover:-translate-y-0.5
-                    hover:bg-white
-                    hover:shadow-[0_16px_42px_rgba(7,26,74,0.11)]
-                  "
+              group flex w-full items-center
+              gap-4 rounded-3xl border
+              border-white bg-white/70
+              p-3.5 text-left
+              shadow-[0_10px_30px_rgba(7,26,74,0.07)]
+              transition
+              hover:-translate-y-0.5
+              hover:bg-white
+              hover:shadow-[0_16px_42px_rgba(7,26,74,0.11)]
+            "
                 >
                   <div
                     className="
-                      relative
-                      h-16
-                      w-16
-                      shrink-0
-                      overflow-hidden
-                      rounded-2xl
-                      border-[3px]
-                      border-white
-                      bg-slate-100
-                      shadow-[0_10px_30px_rgba(7,26,74,0.16)]
-                    "
+                relative h-16 w-16 shrink-0
+                overflow-hidden rounded-2xl
+                border-[3px] border-white
+                bg-slate-100
+                shadow-[0_10px_30px_rgba(7,26,74,0.16)]
+              "
                   >
                     <ProfilePhoto
                       src={safeDisplayedPhoto}
@@ -1955,31 +2769,14 @@ export default function ProfileEditor({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <h3
-                      className="
-                        truncate
-                        text-base
-                        font-black
-                        text-[#071A4A]
-                      "
-                    >
+                    <h3 className="truncate text-base font-black text-[#071A4A]">
                       {fullName}
                     </h3>
 
                     {(role || business) && (
-                      <p
-                        className="
-                          mt-1
-                          truncate
-                          text-xs
-                          font-semibold
-                          text-slate-500
-                        "
-                      >
+                      <p className="mt-1 truncate text-xs font-semibold text-slate-500">
                         {role}
-
                         {role && business ? " · " : ""}
-
                         {business}
                       </p>
                     )}
@@ -1995,22 +2792,12 @@ export default function ProfileEditor({
                             duration: 2,
                           }}
                           className="
-                            h-2
-                            w-2
-                            shrink-0
-                            rounded-full
-                            bg-emerald-500
-                          "
+                      h-2 w-2 shrink-0
+                      rounded-full bg-emerald-500
+                    "
                         />
 
-                        <p
-                          className="
-                            truncate
-                            text-xs
-                            font-semibold
-                            text-slate-500
-                          "
-                        >
+                        <p className="truncate text-xs font-semibold text-slate-500">
                           {profileStatus}
                         </p>
                       </div>
@@ -2020,49 +2807,42 @@ export default function ProfileEditor({
                   <span className="text-xl text-slate-300">›</span>
                 </button>
 
+                {/* Existing status message */}
                 {message && (
                   <div
                     aria-live="polite"
                     className={`
-                      mt-3
-                      rounded-2xl
-                      border
-                      px-4
-                      py-3
-                      text-center
-                      text-xs
-                      font-bold
-                      ${noticeClass}
-                    `}
+                mt-3 rounded-2xl border
+                px-4 py-3 text-center
+                text-xs font-bold
+                ${noticeClass}
+              `}
                   >
                     {message}
                   </div>
                 )}
               </div>
 
+              {/* ========================================
+            PROFILE ACTIONS
+        ======================================== */}
+
               <div
                 className="
-                  relative
-                  border-t
-                  border-slate-100
-                  p-2.5
-                "
+            relative border-t
+            border-slate-100 p-2.5
+          "
               >
+                {/* View Profile */}
                 <button
                   type="button"
                   onClick={openFullProfile}
                   className="
-                    flex
-                    w-full
-                    items-center
-                    justify-between
-                    rounded-2xl
-                    px-4
-                    py-3.5
-                    text-left
-                    transition
-                    hover:bg-slate-50
-                  "
+              flex w-full items-center
+              justify-between rounded-2xl
+              px-4 py-3.5 text-left
+              transition hover:bg-slate-50
+            "
                 >
                   <div>
                     <p className="text-sm font-black text-[#071A4A]">
@@ -2077,34 +2857,60 @@ export default function ProfileEditor({
                   <span className="text-xl text-slate-300">›</span>
                 </button>
 
+                {/* Highlighted Edit Profile */}
                 <button
                   type="button"
                   onClick={openEditProfile}
                   className="
-                    mt-1
-                    flex
-                    w-full
-                    items-center
-                    justify-between
-                    rounded-2xl
-                    px-4
-                    py-3.5
-                    text-left
-                    transition
-                    hover:bg-slate-50
-                  "
+              mt-2 flex w-full items-center
+              justify-between rounded-2xl
+              border px-4 py-3.5
+              text-left shadow-sm
+              transition-all duration-200
+              hover:-translate-y-0.5
+              hover:shadow-md
+            "
+                  style={{
+                    borderColor: `${primary}55`,
+                    background: `linear-gradient(120deg, ${primary}15, ${secondary}20)`,
+                  }}
                 >
-                  <div>
-                    <p className="text-sm font-black text-[#071A4A]">
-                      Edit Profile
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="
+                  flex h-9 w-9 shrink-0
+                  items-center justify-center
+                  rounded-xl bg-white
+                  text-lg shadow-sm
+                "
+                    >
+                      ✨
+                    </span>
 
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      Profile, visibility and preferences
-                    </p>
+                    <div>
+                      <p
+                        className="text-sm font-black"
+                        style={{
+                          color: primary,
+                        }}
+                      >
+                        Edit Profile
+                      </p>
+
+                      <p className="mt-0.5 text-xs text-slate-600">
+                        Customize your profile & interests
+                      </p>
+                    </div>
                   </div>
 
-                  <span className="text-xl text-slate-300">›</span>
+                  <span
+                    className="text-xl font-bold"
+                    style={{
+                      color: primary,
+                    }}
+                  >
+                    ›
+                  </span>
                 </button>
               </div>
             </motion.div>

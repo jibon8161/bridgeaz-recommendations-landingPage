@@ -6,7 +6,12 @@ const SUGGESTION_WEBHOOK_URL =
 const SAVE_INTERESTS_WEBHOOK_URL =
   "https://hook.us2.make.com/vkxm4381skpmqty8xkgbkbbgw7bk8c4m";
 
-export default function InterestManager({ rawData, profile }) {
+
+export default function InterestManager({
+  rawData,
+  profile,
+  onInterestsUpdated,
+}) {
   const initialInterestTags = useMemo(() => {
     const tagsText =
       rawData?.interestTags ||
@@ -45,17 +50,17 @@ export default function InterestManager({ rawData, profile }) {
 
         const data = await res.json();
 
-  if (!data.success || !data.interestTags) return;
+        if (!data.success || !data.interestTags) return;
 
-  const freshTags = String(data.interestTags)
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean);
+        const freshTags = String(data.interestTags)
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean);
 
-  if (freshTags.length > 0) {
-    setInterestTags(freshTags);
-    setSavedInterestTags(freshTags);
-  }
+        if (freshTags.length > 0) {
+          setInterestTags(freshTags);
+          setSavedInterestTags(freshTags);
+        }
       } catch (error) {
         console.error("Could not load fresh interests:", error);
       }
@@ -205,10 +210,17 @@ export default function InterestManager({ rawData, profile }) {
           .map((tag) => tag.trim())
           .filter(Boolean);
 
-        setInterestTags(updatedTags);
-        setSavedInterestTags(updatedTags);
+     
+setInterestTags(updatedTags);
+setSavedInterestTags(updatedTags);
 
-        toast.success("Interests updated successfully!");
+// Notify the parent page that interests were saved.
+if (typeof onInterestsUpdated === "function") {
+  onInterestsUpdated(updatedTags);
+}
+
+toast.success("Interests updated successfully!");
+
         setStatusType("success");
       } else {
         setInterestStatus("Could not update interests. Please try again.");

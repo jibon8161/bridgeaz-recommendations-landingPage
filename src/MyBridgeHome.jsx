@@ -6,7 +6,7 @@ import { messaging } from "./firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import homeImage from "./assets/homeImage.png";
 import { auth } from "./firebase";
-
+import AskBridgeChat from "./components/AskBridgeChat";
 import {
   Home,
   ChevronDown,
@@ -573,43 +573,65 @@ useEffect(() => {
                         No notifications yet.
                       </div>
                     ) : (
-                      inAppNotifications.map((notification) => (
-                        <div
-                          key={notification.id}
-                          className={`flex w-full gap-3 border-b border-slate-100 px-5 py-4 ${
-                            !notification.read ? "bg-blue-50/50" : "bg-white"
-                          }`}
-                        >
+                      inAppNotifications.map((notification) => {
+                        console.log("NOTIFICATION:", notification);
+                        const notificationUrl = notification.url || "";
+
+                        return (
                           <div
-                            className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
-                              !notification.read
-                                ? "bg-[#2563EB]"
-                                : "bg-slate-200"
+                            key={notification.id}
+                            onClick={() => {
+                              if (notificationUrl) {
+                                window.location.href = notificationUrl;
+                              }
+                            }}
+                            className={`flex w-full gap-3 border-b border-slate-100 px-5 py-4 transition ${
+                              !notification.read ? "bg-blue-50/50" : "bg-white"
+                            } ${
+                              notificationUrl
+                                ? "cursor-pointer hover:bg-slate-50"
+                                : ""
                             }`}
-                          />
-
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-black text-[#071A4A]">
-                              {notification.title || "My Bridge"}
-                            </p>
-
-                            <p className="mt-1 text-xs font-medium leading-5 text-slate-500">
-                              {notification.body}
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleDeleteNotification(notification.id)
-                            }
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-lg font-bold text-slate-400 transition hover:bg-red-50 hover:text-red-500"
-                            aria-label="Delete notification"
                           >
-                            ×
-                          </button>
-                        </div>
-                      ))
+                            <div
+                              className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
+                                !notification.read
+                                  ? "bg-[#2563EB]"
+                                  : "bg-slate-200"
+                              }`}
+                            />
+
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-black text-[#071A4A]">
+                                {notification.title || "My Bridge"}
+                              </p>
+
+                              <p className="mt-1 text-xs font-medium leading-5 text-slate-500">
+                                {notification.body}
+                              </p>
+
+                              {notification.type === "profile_suggestion" &&
+                                notificationUrl && (
+                                  <p className="mt-2 text-[11px] font-black text-[#2563EB]">
+                                    View your Bridge profile →
+                                  </p>
+                                )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleDeleteNotification(notification.id);
+                              }}
+                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-lg font-bold text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+                              aria-label="Delete notification"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -956,6 +978,10 @@ useEffect(() => {
                 }
               }}
             />
+          </div>
+
+          <div className="mt-8 w-full">
+            <AskBridgeChat apiBase="http://localhost:5000" />
           </div>
 
           {/* =====================================================
